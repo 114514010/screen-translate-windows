@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+dist/
+build/
+.venv/
+*.egg-info/
+stlxw/data/terms.txt
+.pytest_cache/
+bench/report.json
