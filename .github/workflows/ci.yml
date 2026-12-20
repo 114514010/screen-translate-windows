@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 取契约仓（只读）
+        uses: actions/checkout@v4
+        with:
+          repository: 114514010/screen-translate-spec
+          path: spec
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 装依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "Pillow>=9" "winsdk>=1.0.0b10" pytest
+      - name: 同步术语表（校验 sha256）
+        env:
+          SPEC_DIR: spec
+        run: python tools/sync-spec.py
+      - name: 仓库自检
+        env:
+          SPEC_DIR: spec
+        run: python tools/check-boundaries.py spec
+      - name: 测试（含 Windows 专属运行期验收）
+        env:
+          SPEC_DIR: spec
+        run: python -m pytest tests -q
+      - name: 打包
+        run: python tools/build-zip.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stlx-windows-x64
+          path: dist/stlx-windows-x64.zip
