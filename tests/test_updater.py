@@ -113,3 +113,17 @@ def test_download_rejects_non_github(tmp_path):
     from stlxw.host import Http, PluginError
     with pytest.raises(PluginError):
         Http().download("http://evil.example.com/a.zip", str(tmp_path / "x"))  # allow-check
+
+
+def test_apply_rejects_missing_sha(tmp_path):
+    """spec 要求 fail-closed：发布里没有 sha256 时一行都不能落地。"""
+    pkg = tmp_path / "pkg.zip"
+    _zip(str(pkg), {"stlxw/a.txt": "a"})
+    data = pkg.read_bytes()
+    h = _host(tmp_path, FakeHttp(payload=data))
+    up = U.Updater(h, "o/r", "stlx-windows-x64.zip", "0.1.0")
+    work = tmp_path / "work"
+    with pytest.raises(U.UpdateError):
+        up.apply({"version": "0.2.0", "url": "https://github.com/x", "size": len(data)}, str(work))
+    assert not (work / "versions").exists()
+    assert not (work / "current.txt").exists()
